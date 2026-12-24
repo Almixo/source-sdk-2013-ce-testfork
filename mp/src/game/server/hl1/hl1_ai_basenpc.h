@@ -10,9 +10,6 @@
 #ifndef HL1_AI_BASENPC_H
 #define HL1_AI_BASENPC_H
 
-#pragma warning(push)
-#include <set>
-#pragma warning(pop)
 
 #ifdef _WIN32
 #pragma once

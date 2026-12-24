@@ -1,0 +1,28 @@
+name: MP_Linux
+on:
+  push:
+    paths: ['.github/**', 'mp/src/**']
+  pull_request:
+    paths: ['mp/src/**']
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # AR: scout's ar cannot index the LTO objects in the rebuilt static libs
+      # docker run rather than "container:": the actions' Node is too new for scout's glibc
+      - name: Build in Steam Runtime (scout, 32-bit)
+        run: |
+          docker run --rm --user "$(id -u):$(id -g)" \
+            -v "$GITHUB_WORKSPACE:/my_mod" -w /my_mod/mp/src \
+            registry.gitlab.steamos.cloud/steamrt/scout/sdk/i386:latest \
+            bash -ec './devtools/bin/vpc_linux /custom +game /mksln cstm-make
+                      make -j"$(nproc)" -f cstm-make.mak CFG=release CC=gcc-9 CXX=g++-9 AR="gcc-ar-9 crs" \
+                        LIBSTDCXXPIC="$(g++-9 -print-file-name=libstdc++.a)"'
+      - run: tar cJf Linux.tar.xz mp/game/mod_custom/bin/client.so mp/game/mod_custom/bin/server.so
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tehcooler_so
+          path: Linux.tar.xz
+          if-no-files-found: error
