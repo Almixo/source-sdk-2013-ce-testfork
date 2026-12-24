@@ -38,6 +38,7 @@ private:
 private:
 	CHandle<C_BaseCombatWeapon> m_hLastPickedUpWeapon;
 	float	m_flFade;
+	int		m_iLastClip;
 	CHudTexture *icon_backslash;
 };
 
@@ -84,10 +85,12 @@ void CHudAmmo::OnThink( void )
 		return;
 	}
 
-	if ( m_hLastPickedUpWeapon != pActiveWeapon )
+	// light up on weapon or clip change
+	if ( m_hLastPickedUpWeapon != pActiveWeapon || m_iLastClip != pActiveWeapon->Clip1() )
 	{
 		m_flFade = 200.0f;
 		m_hLastPickedUpWeapon = pActiveWeapon;
+		m_iLastClip = pActiveWeapon->Clip1();
 	}
 }
 
@@ -138,8 +141,6 @@ void CHudAmmo::Paint( void )
 	if ( pActiveWeapon->GetPrimaryAmmoType() != -1 )
 	 {
 		icon_backslash = gHUD.GetIcon( "backslash" );
-		if ( !icon_backslash )
-			return;
 
 		if ( pActiveWeapon->UsesClipsForAmmo1() )
 		{
@@ -154,7 +155,15 @@ void CHudAmmo::Paint( void )
 			//x += nFontWidth / 2;
 
 			// draw the / bar
-			icon_backslash->DrawSelf( x, y, clrAmmo );
+			if ( icon_backslash )
+			{
+				icon_backslash->DrawSelf( x, y, clrAmmo );
+			}
+			else
+			{
+				vgui::surface()->DrawSetColor( clrAmmo );
+				vgui::surface()->DrawFilledRect( x + nFontWidth / 2, y, x + nFontWidth / 2 + nFontWidth / 10, y + nFontHeight );
+			}
 
 			x += nFontWidth;
 
