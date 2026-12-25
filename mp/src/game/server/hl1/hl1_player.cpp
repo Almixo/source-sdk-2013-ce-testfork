@@ -1112,8 +1112,7 @@ void CHL1_Player::FlashlightTurnOn( void )
 	if ( IsSuitEquipped() )
 	{
 		AddEffects( EF_DIMLIGHT );
-		CPASAttenuationFilter filter( this );
-		EmitSound( filter, entindex(), "Player.FlashlightOn" );	
+		EmitSound( "Player.FlashlightOn" );	
 
 		m_flFlashLightTime = FLASH_DRAIN_TIME + gpGlobals->curtime;
 	}
@@ -1125,8 +1124,7 @@ void CHL1_Player::FlashlightTurnOn( void )
 void CHL1_Player::FlashlightTurnOff( void )
 {
 	RemoveEffects( EF_DIMLIGHT );
-	CPASAttenuationFilter filter( this );
-	EmitSound( filter, entindex(), "Player.FlashlightOff" );	
+	EmitSound( "Player.FlashlightOff" );	
 	m_flFlashLightTime = FLASH_CHARGE_TIME + gpGlobals->curtime;
 }
 
