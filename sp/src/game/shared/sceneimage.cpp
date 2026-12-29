@@ -10,7 +10,7 @@
 #include "iscenetokenprocessor.h"
 #include "scenefilecache/SceneImageFile.h"
 
-#include "lzma/lzma.h"
+#include "LZMA/LZMA.h"
 
 #include "tier1/utlbuffer.h"
 #include "tier1/UtlStringMap.h"

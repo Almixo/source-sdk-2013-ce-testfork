@@ -750,6 +750,7 @@ bool CGameRules::ShouldCollide( int collisionGroup0, int collisionGroup1 )
 	{
 		if ( collisionGroup0 == COLLISION_GROUP_VEHICLE || 
 			collisionGroup0 == COLLISION_GROUP_PLAYER ||
+			collisionGroup0 == COLLISION_GROUP_PLAYER_MOVEMENT ||
 			collisionGroup0 == COLLISION_GROUP_NPC )
 		{
 			return false;
@@ -859,7 +860,7 @@ void CGameRules::ClientSettingsChanged( CBasePlayer *pPlayer )
 	if ( pszFov )
 	{
 		int iFov = atoi(pszFov);
-		iFov = clamp( iFov, 75, 90 );
+		iFov = clamp( iFov, 75, MAX_FOV );
 		pPlayer->SetDefaultFOV( iFov );
 	}
 

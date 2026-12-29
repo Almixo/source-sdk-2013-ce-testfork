@@ -1,8 +1,5 @@
 //========= Copyright Valve Corporation, All rights reserved. ============//
 //
-// Purpose: 
-//
-// $NoKeywords: $
 //
 //=============================================================================//
 //---------------------------------------------------------
@@ -14,14 +11,12 @@ enum HelicopterFlags_t
 	BITS_HELICOPTER_MISSILE_ON		= 0x00000002,	// Missile turrets are on and aiming
 };
 
-
 //---------------------------------------------------------
 //---------------------------------------------------------
 
 #define SF_NOWRECKAGE		0x08
 #define SF_NOROTORWASH		0x20
 #define SF_AWAITINPUT		0x40
-
 
 //---------------------------------------------------------
 //---------------------------------------------------------
@@ -30,20 +25,18 @@ enum HelicopterFlags_t
 #define BASECHOPPER_MIN_ROCKET_DIST		1000.0f
 #define BASECHOPPER_MAX_GUN_DIST		2000.0f
 
-
 //=========================================================
 //=========================================================
-class CBaseHelicopter : public CAI_BaseNPC
+class CHL1BaseHelicopter : public CAI_BaseNPC
 {
 public:
-	DECLARE_CLASS( CBaseHelicopter, CAI_BaseNPC );
+	DECLARE_CLASS( CHL1BaseHelicopter, CAI_BaseNPC );
 
 	DECLARE_DATADESC();
-	DECLARE_SERVERCLASS();
 
 	void Spawn( void );
 	void Precache( void );
-	
+
 	void Event_Killed( const CTakeDamageInfo &info );
 	void StopLoopingSounds();
 
@@ -76,15 +69,13 @@ public:
 
 	virtual bool IsCrashing( void ) { return m_lifeState != LIFE_ALIVE; }
 	virtual float GetAcceleration( void ) { return 5; }
-	virtual bool HasReachedTarget( void ); 
+	virtual bool HasReachedTarget( void );
 	virtual void OnReachedTarget( CBaseEntity *pTarget ) {};
 
 	virtual void ApplySidewaysDrag( const Vector &vecRight );
 	virtual void ApplyGeneralDrag( void );
 
-
 	int		OnTakeDamage_Alive( const CTakeDamageInfo &info );
-	void	TraceAttack( const CTakeDamageInfo &info, const Vector &vecDir, trace_t *ptr, CDmgAccumulator *pAccumulator );
 
 	virtual bool FireGun( void );
 
@@ -92,10 +83,10 @@ public:
 	virtual void InitializeRotorSound( void );
 	virtual void UpdateRotorSoundPitch( int iPitch );
 
-	virtual void AimRocketGun(void) {};
+	virtual void AimRocketGun( void ) {};
 	virtual void FireRocket(  Vector vLaunchPos, Vector vLaunchDir  ) {};
 
-	void	DrawDebugGeometryOverlays(void);
+	void	DrawDebugGeometryOverlays( void );
 
 	CSoundPatch *m_pRotorSound;
 

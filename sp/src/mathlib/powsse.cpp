@@ -94,3 +94,11 @@ float FastPow10( float i )
 	return FastPow2( i * 3.321928f );
 }
 
+#if defined(__clang__) && defined(_LINUX)
+// Valve's prebuilt particles.a asks for GCC's old mangling of __vector types,
+// which GCC emits because of -fabi-compat-version=2 and clang never does.
+extern "C" fltx4 _Z28Pow_FixedPoint_Exponent_SIMDRKU8__vectorfi( const fltx4 & x, int exponent )
+{
+	return Pow_FixedPoint_Exponent_SIMD( x, exponent );
+}
+#endif

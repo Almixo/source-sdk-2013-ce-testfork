@@ -19,9 +19,8 @@ HOSTNAME := $(shell hostname)
 -include $(SRCROOT)/devtools/steam_def.mak
 -include $(SRCROOT)/devtools/sourcesdk_def.mak
 
-# To build with clang, set the following in your environment:
-#   CC = clang
-#   CXX = clang++
+# To build with clang, set CXX (CC follows it unless set too):
+#   make -f hl1.mak CXX=clang++
 ifneq (,$(findstring clang,$(CXX)))
 	CLANG_BUILD = 1
 endif
@@ -35,11 +34,10 @@ ifeq ($(CFG), release)
 	#  There also was no speed difference running at 1280x1024. May 2012, mikesart.
 	#  tonyp: The size increase was likely caused by -finline-functions and -fipa-cp-clone getting switched on with -O3.
 	# -fno-omit-frame-pointer: need this for stack traces with perf.
-	OptimizerLevel_CompilerSpecific = -O2 -fno-strict-aliasing -ffast-math -fno-omit-frame-pointer -ftree-vectorize
-	ifeq ($(CLANG_BUILD),1)
-		# These aren't supported wit Clang 3.5. Need to remove when we update that.
-		OptimizerLevel_CompilerSpecific += -fpredictive-commoning -funswitch-loops
-	else
+	# -ffast-math
+	OptimizerLevel_CompilerSpecific = -O2 -fno-strict-aliasing -fno-math-errno -fno-trapping-math -fno-omit-frame-pointer -ftree-vectorize
+	# Clang ignores these and warns about it, so only GCC gets them.
+	ifneq ($(CLANG_BUILD),1)
 		OptimizerLevel_CompilerSpecific += -fpredictive-commoning -funswitch-loops
 	endif
 else
@@ -55,14 +53,17 @@ ENV_CFLAGS := $(CFLAGS)
 ENV_CXXFLAGS := $(CXXFLAGS)
 CPPFLAGS = $(DEFINES) $(addprefix -I, $(abspath $(INCLUDEDIRS) ))
 BASE_CFLAGS = $(ARCH_FLAGS) $(CPPFLAGS) $(WARN_FLAGS) -fvisibility=$(SymbolVisibility) $(OptimizerLevel) -pipe $(GCC_ExtraCompilerFlags) -Usprintf -Ustrncpy -UPROTECTED_THINGS_ENABLE
+ifneq ($(CLANG_BUILD),1)
+	BASE_CFLAGS += -fstack-clash-protection
+endif
 CFLAGS = $(BASE_CFLAGS) $(ENV_CFLAGS)
 # In -std=gnu++0x mode we get lots of errors about "error: narrowing conversion". -fpermissive
 # turns these into warnings in gcc, and -Wno-c++11-narrowing suppresses them entirely in clang 3.1+.
 ifeq ($(CLANG_BUILD),1)
-	CXXFLAGS = $(BASE_CFLAGS) -std=gnu++0x -Wno-c++11-narrowing -Wno-dangling-else $(ENV_CXXFLAGS)
+	CXXFLAGS = $(BASE_CFLAGS) -std=gnu++17 -Wno-c++11-narrowing -Wno-dangling-else $(ENV_CXXFLAGS)
 else
         # !!! ABI COMPAT: -fabi-compat-version=2 is needed to generate the proper symbols for linking
-	CXXFLAGS = $(BASE_CFLAGS) -std=gnu++0x -fpermissive -fabi-compat-version=2 $(ENV_CXXFLAGS)
+	CXXFLAGS = $(BASE_CFLAGS) -std=gnu++17 -fabi-compat-version=2 $(ENV_CXXFLAGS)
         # Diagnostics coloring
 	CXXFLAGS += -fdiagnostics-color=always
 endif
@@ -82,8 +83,11 @@ COPY_DLL_TO_SRV = 0
 # We should always specify -Wl,--build-id, as documented at:
 # http://linux.die.net/man/1/ld and http://fedoraproject.org/wiki/Releases/FeatureBuildId.http://fedoraproject.org/wiki/Releases/FeatureBuildId
 LDFLAGS += -Wl,--build-id
+# Non-executable stack; symbol tables are resolved at load time and then made read-only.
+LDFLAGS += -Wl,-z,noexecstack -Wl,-z,relro -Wl,-z,now
 
-GCC_VER =
+
+GCC_VER = -9
 P4BIN = p4
 CRYPTOPPDIR=ubuntu12_32
 
@@ -115,6 +119,12 @@ CCACHE := $(SRCROOT)/devtools/bin/linux/ccache
 ifeq ($(origin AR), default)
 	AR = ar crs
 endif
+# With CXX=clang++ and no CC given, use the matching clang rather than gcc.
+ifeq ($(CLANG_BUILD),1)
+	ifeq ($(origin CC), default)
+		CC = $(subst clang++,clang,$(CXX))
+	endif
+endif
 ifeq ($(origin CC), default)
 	CC = $(CCACHE) gcc$(GCC_VER)	
 endif
@@ -134,15 +144,18 @@ LINK ?= $(CC)
 ifeq ($(STEAM_BRANCH),1)
 	WARN_FLAGS = -Wall -Wextra -Wshadow -Wno-invalid-offsetof
 else
-	WARN_FLAGS = -Wall -Wno-invalid-offsetof -Wno-multichar -Wno-overloaded-virtual
+	# -Wno-overloaded-virtual
+	WARN_FLAGS = -Wall -Wno-invalid-offsetof -Wno-multichar
 	WARN_FLAGS += -Wno-write-strings
 	WARN_FLAGS += -Wno-unused-variable
 	WARN_FLAGS += -Wno-unused-but-set-variable
 	WARN_FLAGS += -Wno-unused-function
+	WARN_FLAGS += -Wno-register
 endif
 
 ifeq ($(CLANG_BUILD),1)
-	# Clang specific flags
+	# Clang specific flags: don't warn about the GCC-only -Wno-* options below.
+	WARN_FLAGS += -Wno-unknown-warning-option
 else ifeq ($(GCC_VER),-4.8)
 	WARN_FLAGS += -Wno-unused-local-typedefs
 	WARN_FLAGS += -Wno-unused-result
@@ -152,7 +165,7 @@ endif
 
 WARN_FLAGS += -Wno-unknown-pragmas -Wno-unused-parameter -Wno-unused-value -Wno-missing-field-initializers
 WARN_FLAGS += -Wno-sign-compare -Wno-reorder -Wno-invalid-offsetof -Wno-float-equal -Werror=return-type -Wno-narrowing
-WARN_FLAGS += -fdiagnostics-show-option -Wformat -Wformat-security
+WARN_FLAGS += -fdiagnostics-show-option -Wformat -Werror=format-security
 WARN_FLAGS += -Wno-class-memaccess -Wno-unused-local-typedefs -Wno-ignored-attributes
 
 ifeq ($(TARGET_PLATFORM),linux64)
@@ -167,6 +180,12 @@ else
 	LD_SO = ld-linux.so.2
 	LIBSTDCXX := $(shell $(CXX) $(ARCH_FLAGS) -print-file-name=libstdc++.so)
 	LIBSTDCXXPIC := $(shell $(CXX) $(ARCH_FLAGS) -print-file-name=libstdc++.so)
+	# Some SDK images have no 32-bit libstdc++.so symlink, and the compiler then
+	# echoes the bare name back. Link the runtime library by its exact filename.
+	ifeq ($(findstring /,$(LIBSTDCXX)),)
+		LIBSTDCXX := -l:libstdc++.so.6
+		LIBSTDCXXPIC := $(LIBSTDCXX)
+	endif
 	LDFLAGS += -m32
 endif
 

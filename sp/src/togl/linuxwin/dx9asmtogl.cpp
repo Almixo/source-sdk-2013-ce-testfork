@@ -31,7 +31,7 @@
 #include "tier1/strtools.h"
 #include "tier1/utlbuffer.h"
 #include "togl/rendermechansim.h"
-#include "dx9asmtogL.h"
+#include "dx9asmtogl.h"
 #ifdef POSIX
 #include "glmgr/glmgrbasics.h"
 #else

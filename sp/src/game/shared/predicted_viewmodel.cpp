@@ -46,7 +46,8 @@ ConVar cl_wpn_sway_scale( "cl_wpn_sway_scale", "1.0", FCVAR_CLIENTDLL|FCVAR_CHEA
 
 void CPredictedViewModel::CalcViewModelLag( Vector& origin, QAngle& angles, QAngle& original_angles )
 {
-	#ifdef CLIENT_DLL
+	// Half-Life's gun doesn't sway
+	#if defined( CLIENT_DLL ) && !defined( HL1_CLIENT_DLL )
 		// Calculate our drift
 		Vector	forward, right, up;
 		AngleVectors( angles, &forward, &right, &up );

@@ -5,7 +5,7 @@
  */ 
 #include <math.h>
 
-#if __GNUC__ > 5
+#if __GNUC__ > 5 || defined(__clang__)
 
 extern "C" float __powf_finite(float x, float y)
 {

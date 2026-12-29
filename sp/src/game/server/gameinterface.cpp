@@ -1085,7 +1085,7 @@ bool g_bCheckForChainedActivate;
 		{ \
 			char msg[ 1024 ];	\
 			Q_snprintf( msg, sizeof( msg ),  "Entity (%i/%s/%s) failed to call base class Activate()\n", pClass->entindex(), pClass->GetClassname(), STRING( pClass->GetEntityName() ) );	\
-			AssertMsg( g_bReceivedChainedActivate == true, msg ); \
+			AssertMsg1( g_bReceivedChainedActivate == true, "%s", msg ); \
 		} \
 		g_bCheckForChainedActivate = false; \
 	}
